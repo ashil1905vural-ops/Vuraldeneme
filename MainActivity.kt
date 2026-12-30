@@ -20,7 +20,7 @@ import java.net.URL
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
-    private val startUrl = "https://ais-dev-6eu4yovif3budbosppoxeu-419530868860.europe-west3.run.app"
+    private val startUrl = "https://run.app"
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     private val fileChooserLauncher = registerForActivityResult(
@@ -44,6 +44,11 @@ class MainActivity : AppCompatActivity() {
 
         requestLocationPermission()
 
+        // AI Studio arayüzünün takılmadan açılması için çerezleri etkinleştir
+        val cookieManager = CookieManager.getInstance()
+        cookieManager.setAcceptCookie(true)
+        cookieManager.setAcceptThirdPartyCookies(webView, true)
+
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -51,13 +56,10 @@ class MainActivity : AppCompatActivity() {
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = true
             allowContentAccess = true
-            allowUniversalAccessFromFileURLs = true
-            allowFileAccessFromFileURLs = true
             mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             setGeolocationEnabled(true)
             loadWithOverviewMode = true
             useWideViewPort = true
-            userAgentString = "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
         }
 
         webView.setBackgroundColor(Color.parseColor("#090D14"))
@@ -68,10 +70,17 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest?
             ): WebResourceResponse? {
                 val urlStr = request?.url?.toString() ?: return super.shouldInterceptRequest(view, request)
-                // IPTV yayınları ve M3U listeleri için CORS engelini aş
-                if (urlStr.contains(".m3u") || urlStr.contains(".ts") || urlStr.contains("iptv") ||
-                    (!urlStr.contains("run.app") && !urlStr.contains("google") && !urlStr.contains("gstatic") && !urlStr.contains("googleapis"))
-                ) {
+                val lowerUrl = urlStr.lowercase()
+
+                // Sadece M3U listeleri ve canlı video yayınları için CORS başlığı ekle
+                val isStream = lowerUrl.contains(".m3u") ||
+                        lowerUrl.contains(".ts") ||
+                        lowerUrl.contains("/live/") ||
+                        lowerUrl.contains(":8080/") ||
+                        lowerUrl.contains(":8000/") ||
+                        lowerUrl.contains(":25461/")
+
+                if (isStream) {
                     if (request.method == "OPTIONS") {
                         return WebResourceResponse(
                             "text/plain",
@@ -89,10 +98,10 @@ class MainActivity : AppCompatActivity() {
                     try {
                         val conn = URL(urlStr).openConnection() as HttpURLConnection
                         conn.requestMethod = request.method
-                        conn.connectTimeout = 10000
-                        conn.readTimeout = 10000
+                        conn.connectTimeout = 8000
+                        conn.readTimeout = 8000
                         conn.setRequestProperty("User-Agent", "VLC/3.0.18 LibVLC/3.0.18")
-                        val headers = mutableMapOf(
+                        val headers = mapOf(
                             "Access-Control-Allow-Origin" to "*",
                             "Access-Control-Allow-Methods" to "GET, POST, OPTIONS",
                             "Access-Control-Allow-Headers" to "*"
@@ -170,6 +179,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
+        
+    
+
 
 
         
