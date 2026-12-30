@@ -8,6 +8,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Organize Android Project Structure
+        run: |
+          PKG=$(grep -m1 "package " MainActivity.kt | awk '{print $2}' | tr -d '\r' | tr '.' '/')
+          mkdir -p "app/src/main/java/$PKG" app/src/main/res/values app/src/main/res/xml
+          mv build.gradle.kts app/ 2>/dev/null || true
+          mv proguard-rules.pro app/ 2>/dev/null || true
+          mv AndroidManifest.xml app/src/main/ 2>/dev/null || true
+          mv *.kt "app/src/main/java/$PKG/" 2>/dev/null || true
+          mv strings.xml app/src/main/res/values/ 2>/dev/null || true
+          mv automotive_app_desc.xml app/src/main/res/xml/ 2>/dev/null || true
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -22,3 +32,11 @@ jobs:
         with:
           name: app-debug
           path: "**/*.apk"
+
+
+
+
+
+ 
+      
+ 
